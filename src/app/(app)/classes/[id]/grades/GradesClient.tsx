@@ -313,7 +313,7 @@ export default function GradesClient({
         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
           <span>คะแนนเต็ม: ระหว่างภาค {subject.midterm_max} + ปลายภาค {subject.final_max} = {subject.midterm_max + subject.final_max}</span>
           {(() => { const status = completion.status.find((item) => item.subjectId === subject.id); return <span className={`rounded-full px-2.5 py-1 font-medium ${status?.ready ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>{status?.ready ? "คะแนนครบสองภาคเรียน" : `ยังขาด ${status?.missing ?? 0} ช่อง`}</span>; })()}
-          <span className={`rounded-full px-2.5 py-1 font-medium ${completion.allReady ? "bg-blue-100 text-blue-800" : "bg-slate-100 text-slate-600"}`}>{completion.allReady ? "ทุกวิชาพร้อมพิมพ์ PDF" : "ยังไม่พร้อมพิมพ์ PDF"}</span>
+          <span className={`rounded-full px-2.5 py-1 font-medium ${completion.allReady ? "bg-blue-100 text-blue-800" : "bg-amber-100 text-amber-800"}`}>{completion.allReady ? "ทุกวิชาพร้อมพิมพ์ PDF" : "พิมพ์ PDF ฉบับร่างได้"}</span>
         </div>
       )}
 

@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import ts from "typescript";
+const source = readFileSync(new URL("../src/lib/draft-report.ts", import.meta.url), "utf8");
+const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText;
+const { completeSum, completeAverage } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
+assert.equal(completeSum([]), null);
+assert.equal(completeSum([undefined, null]), null);
+assert.equal(completeSum([70, null]), null);
+assert.equal(completeSum([0, 0]), 0);
+assert.equal(completeSum([0, 30]), 30);
+assert.equal(completeSum([70, 30]), 100);
+assert.equal(completeAverage([100, null]), null);
+assert.equal(completeAverage([0, 0]), 0);
+assert.equal(completeAverage([80, 100]), 90);
+assert.equal(completeSum([NaN, 10]), null);
+console.log("Draft report tests passed: missing, partial, zero, complete and invalid scores");

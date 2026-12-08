@@ -1,5 +1,6 @@
 import { loadCurriculumBundle } from "@/lib/report-data";
-import { computeSubjectResult, gradeText } from "@/lib/grading";
+import { scoreToGrade, gradeText } from "@/lib/grading";
+import { completeSum, completeAverage } from "@/lib/draft-report";
 import { fullName } from "@/lib/types";
 import PrintToolbar from "@/components/PrintToolbar";
 import Link from "next/link";
@@ -7,7 +8,7 @@ import Link from "next/link";
 export const dynamic = "force-dynamic";
 
 function n2(v: number | null): string {
-  return v === null || Number.isNaN(v) ? "" : v.toFixed(2);
+  return v === null || Number.isNaN(v) ? "-" : v.toFixed(2);
 }
 
 export default async function SubjectScoresPage({
@@ -31,9 +32,9 @@ export default async function SubjectScoresPage({
   }, 0), 0);
   const ready = students.length > 0 && subjects.length > 0 && missingFields === 0;
 
-  if (!ready) return <div className="mx-auto mt-12 max-w-2xl rounded-xl border border-amber-200 bg-amber-50 p-6 text-amber-900">
-    <h1 className="text-xl font-bold">ยังไม่สามารถพิมพ์ตารางคะแนนรายวิชาได้</h1>
-    <p className="mt-2">ต้องกรอกคะแนนระหว่างภาคและปลายภาคของนักเรียนทุกคนให้ครบทั้งสองภาคเรียนก่อน</p>
+  const notice = !ready && <div className="no-print mx-auto my-4 max-w-2xl rounded-xl border border-amber-200 bg-amber-50 p-6 text-amber-900">
+    <h1 className="text-xl font-bold">ฉบับร่าง — คะแนนยังไม่ครบ</h1>
+    <p className="mt-2">ดูตัวอย่างและพิมพ์ได้ ช่องว่างแสดงเป็นขีด และยังไม่คำนวณผลรวมที่ข้อมูลไม่ครบ</p>
     <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">
       {!students.length && <li>ยังไม่มีนักเรียนในห้อง</li>}
       {!subjects.length && <li>ยังไม่มีรายวิชา</li>}
@@ -44,11 +45,13 @@ export default async function SubjectScoresPage({
 
   return (
     <>
-      <PrintToolbar title={`ตารางคะแนนรายวิชา หลักสูตร ${curriculum}`} />
+      <PrintToolbar title={`ตารางคะแนนรายวิชา หลักสูตร ${curriculum}${!ready ? " · ฉบับร่าง" : ""}`} />
+      {notice}
       <div className="py-4 print:py-0">
         {subjects.flatMap((subject) => Array.from({ length: Math.max(1, Math.ceil(students.length / 30)) }, (_, pageIndex) => (
           <div key={`${subject.id}-${pageIndex}`} className="print-page score-sheet">
             <header className="plain-form-header">
+              {!ready && <div className="text-center text-sm font-bold">ฉบับร่าง — คะแนนยังไม่ครบ · ช่องว่างไม่คิดเป็นศูนย์</div>}
               <div className="plain-form-title">รายวิชา{subject.category === "เพิ่มเติม" ? "เพิ่มเติม" : "พื้นฐาน"} : {subject.name} คะแนนเฉลี่ย</div>
               <div className="plain-form-context">หลักสูตร {curriculum} · {cls?.grade_level} {cls?.room ? `ห้อง ${cls.room}` : ""} ปีการศึกษา {cls?.academic_year || school?.academic_year}</div>
             </header>
@@ -70,32 +73,26 @@ export default async function SubjectScoresPage({
               <tbody>
                 {students.slice(pageIndex * 30, (pageIndex + 1) * 30).map((st) => {
                   const sc = scoreOf(st.id, subject.id);
-                  const res = computeSubjectResult(
-                    {
-                      sem1_mid: sc?.sem1_mid ?? null,
-                      sem1_final: sc?.sem1_final ?? null,
-                      sem2_mid: sc?.sem2_mid ?? null,
-                      sem2_final: sc?.sem2_final ?? null,
-                      override_grade: sc?.override_grade ?? null,
-                    },
-                    criteria
-                  );
+                  const sem1Total = completeSum([sc?.sem1_mid, sc?.sem1_final]);
+                  const sem2Total = completeSum([sc?.sem2_mid, sc?.sem2_final]);
+                  const yearAvg = completeAverage([sem1Total, sem2Total]);
+                  const res = { sem1Total, sem2Total, yearAvg, sem1Grade: scoreToGrade(sem1Total, criteria), sem2Grade: scoreToGrade(sem2Total, criteria), yearGrade: yearAvg === null ? null : sc?.override_grade ?? scoreToGrade(yearAvg, criteria) };
                   return (
                     <tr key={st.id}>
                       <td className="text-center">{st.no}</td>
                       <td>{fullName(st)}</td>
-                      <td className="text-center">{sc?.sem1_mid ?? ""}</td>
-                      <td className="text-center">{sc?.sem1_final ?? ""}</td>
-                      <td className="text-center">{res.sem1Total ?? ""}</td>
-                      <td className="text-center font-semibold">{gradeText(res.sem1Grade)}</td>
-                      <td className="text-center">{sc?.sem2_mid ?? ""}</td>
-                      <td className="text-center">{sc?.sem2_final ?? ""}</td>
-                      <td className="text-center">{res.sem2Total ?? ""}</td>
-                      <td className="text-center font-semibold">{gradeText(res.sem2Grade)}</td>
+                      <td className="text-center">{sc?.sem1_mid ?? "-"}</td>
+                      <td className="text-center">{sc?.sem1_final ?? "-"}</td>
+                      <td className="text-center">{res.sem1Total ?? "-"}</td>
+                      <td className="text-center font-semibold">{gradeText(res.sem1Grade) || "-"}</td>
+                      <td className="text-center">{sc?.sem2_mid ?? "-"}</td>
+                      <td className="text-center">{sc?.sem2_final ?? "-"}</td>
+                      <td className="text-center">{res.sem2Total ?? "-"}</td>
+                      <td className="text-center font-semibold">{gradeText(res.sem2Grade) || "-"}</td>
                       <td className="text-center">{n2(res.yearAvg)}</td>
-                      <td className="text-center font-bold">{gradeText(res.yearGrade)}</td>
-                      <td className="text-center">{res.yearGrade !== null && res.yearGrade > 0 ? "✓" : ""}</td>
-                      <td className="text-center">{res.yearGrade === 0 ? "✓" : ""}</td>
+                      <td className="text-center font-bold">{gradeText(res.yearGrade) || "-"}</td>
+                      <td className="text-center">{res.yearGrade === null ? "-" : res.yearGrade > 0 ? "✓" : ""}</td>
+                      <td className="text-center">{res.yearGrade === null ? "-" : res.yearGrade === 0 ? "✓" : ""}</td>
                     </tr>
                   );
                 })}

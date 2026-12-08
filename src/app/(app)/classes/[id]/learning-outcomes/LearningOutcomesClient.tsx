@@ -373,7 +373,7 @@ export default function LearningOutcomesClient({
           {completion.map((status) => <span key={status.term} className={`rounded-full px-3 py-1 text-xs font-medium ${status.ready ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
             ภาคเรียนที่ {status.term}: {status.ready ? "คะแนนครบ" : status.configured ? `ยังขาด ${status.missing} ช่อง` : "ยังไม่มีตัวชี้วัด"}
           </span>)}
-          <span className={`rounded-full px-3 py-1 text-xs font-medium ${completion.every((status) => status.ready) ? "bg-blue-100 text-blue-800" : "bg-slate-100 text-slate-600"}`}>{completion.every((status) => status.ready) ? "พร้อมนำออกเป็น PDF" : "ยังไม่พร้อมพิมพ์ PDF"}</span>
+          <span className={`rounded-full px-3 py-1 text-xs font-medium ${completion.every((status) => status.ready) ? "bg-blue-100 text-blue-800" : "bg-amber-100 text-amber-800"}`}>{completion.every((status) => status.ready) ? "พร้อมนำออกเป็น PDF" : "พิมพ์ PDF ฉบับร่างได้"}</span>
         </div>
       </div>
 

@@ -46,7 +46,7 @@ export default async function ReportsHub({
     },
     {
       title: "ผลลัพธ์การเรียนรู้",
-      desc: "ตรวจความครบถ้วนของคะแนนทั้งสองภาคเรียนก่อนเปิดหน้าพิมพ์หรือบันทึกเป็น PDF",
+      desc: "ดูตัวอย่างและพิมพ์ PDF ได้ คะแนนไม่ครบจะแสดงฉบับร่างและขีดแทนช่องว่าง",
       icon: "📈",
       links: [{ href: `/print/${id}/learning-outcomes`, label: "ตรวจสอบและเปิด PDF" }],
     },
