@@ -98,7 +98,7 @@ export default async function ReportTransferPage({
   const { school, cls, students } = bundle;
   const year = cls?.academic_year || school?.academic_year || "";
 
-  const reports = students.map((s) => computeTransferReport(bundle, s, selectedTerm));
+  const reports = students.map((s) => computeTransferReport(bundle, s, selectedTerm, true));
   const ranks = rankByGpaTransfer(reports);
   const reportTitle = `แบบเทียบโอนผลการพัฒนาคุณภาพผู้เรียน${selectedTerm === "year" ? "" : ` (ภาคเรียนที่ ${selectedTerm})`}`;
 
@@ -121,7 +121,7 @@ export default async function ReportTransferPage({
           const student = rep.student;
           return (
             <div key={student.id} className="print-page sheet transfer-sheet transfer-single-page">
-                <ReportHeader school={school} cls={cls} title={reportTitle} />
+                <ReportHeader school={school} cls={cls} title={reportTitle + (!rep.rows.length || rep.rows.some(row => row.score === null) ? " · ฉบับร่าง — คะแนนยังไม่ครบ" : "")} />
                 <div className="student-heading-line mt-1 mb-2 px-1">
                   <span>เลขที่ <span className="underline px-4">{student.no}</span></span>
                   <span className="student-name">ชื่อ - นามสกุล <span className="underline px-3">{fullName(student)}</span></span>

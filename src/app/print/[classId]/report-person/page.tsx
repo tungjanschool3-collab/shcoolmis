@@ -20,7 +20,7 @@ export default async function ReportPersonPage({
 
   const bundle = await loadClassBundle(classId);
   const { school, cls, students } = bundle;
-  const reports = students.map((s) => computeStudentReport(bundle, s));
+  const reports = students.map((s) => computeStudentReport(bundle, s, true));
 
   // ลำดับที่ตามผลการเรียนเฉลี่ยของภาค/ปีที่เลือก (ใช้ในแบบสรุปเกรด)
   const termGrade = (r: StudentReport["rows"][number]) =>
@@ -30,7 +30,7 @@ export default async function ReportPersonPage({
     const gpas = reports
       .map((rep) => ({
         id: rep.student.id,
-        gpa: computeGPA(rep.rows.map((r) => ({ credits: r.subject.credits, yearGrade: termGrade(r) }))),
+        gpa: rep.rows.some(r => termGrade(r) === null) ? null : computeGPA(rep.rows.map((r) => ({ credits: r.subject.credits, yearGrade: termGrade(r) }))),
       }))
       .filter((x) => x.gpa !== null)
       .sort((a, b) => (b.gpa ?? 0) - (a.gpa ?? 0));

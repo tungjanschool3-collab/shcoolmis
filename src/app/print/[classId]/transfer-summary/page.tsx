@@ -30,7 +30,9 @@ export default async function TransferSummaryPage({
   const selectedTerm = (term === "2" || term === "year" ? term : "1") as TransferTerm;
   const bundle = await loadClassBundle(classId);
   const { school, cls, students } = bundle;
-  const reports = students.map((student) => computeTransferReport(bundle, student, selectedTerm));
+  const reports = students.map((student) => computeTransferReport(bundle, student, selectedTerm, true));
+  const draftLabel = reports.some(report => !report.rows.length || report.rows.some(row => row.score === null))
+    ? " · ฉบับร่าง — คะแนนยังไม่ครบ" : "";
   const ranks = rankByGpaTransfer(reports);
   const rankedReports = [...reports].sort((a, b) => {
     const rankA = ranks.get(a.student.id) ?? Number.MAX_SAFE_INTEGER;
@@ -62,7 +64,7 @@ export default async function TransferSummaryPage({
       <PrintToolbar title={`ภาพรวมการเทียบโอน (${termLabel(selectedTerm)})`} />
       <div className="py-4 print:py-0">
         <div className="print-page sheet transfer-overview-sheet text-[14px]">
-          <ReportHeader school={school} cls={cls} title={`ภาพรวมผลการเทียบโอนหลักสูตร 2560 (${termLabel(selectedTerm)})`} />
+          <ReportHeader school={school} cls={cls} title={`ภาพรวมผลการเทียบโอนหลักสูตร 2560 (${termLabel(selectedTerm)})${draftLabel}`} />
           <h2 className="mt-6 mb-3 text-center text-lg font-semibold">ลำดับผลการเรียนเฉลี่ยของนักเรียน</h2>
           <table className="report-table transfer-overview-table">
             <thead>
@@ -90,7 +92,7 @@ export default async function TransferSummaryPage({
         </div>
 
         <div className="print-page sheet transfer-overview-sheet text-[14px]">
-          <ReportHeader school={school} cls={cls} title={`สถิติรายวิชาเทียบโอนหลักสูตร 2560 (${termLabel(selectedTerm)})`} />
+          <ReportHeader school={school} cls={cls} title={`สถิติรายวิชาเทียบโอนหลักสูตร 2560 (${termLabel(selectedTerm)})${draftLabel}`} />
           <table className="report-table transfer-overview-table mt-6">
             <thead>
               <tr>

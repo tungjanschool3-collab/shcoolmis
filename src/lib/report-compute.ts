@@ -1,5 +1,6 @@
 import type { ClassBundle } from "@/lib/report-data";
 import type { Student, Subject, TransferSubject } from "@/lib/types";
+import { completeSum, completeAverage } from "@/lib/draft-report";
 import {
   computeSubjectResult,
   computeGPA,
@@ -33,7 +34,7 @@ export type TermLevels = {
   year: string;
 };
 
-export function computeStudentReport(bundle: ClassBundle, student: Student): StudentReport {
+export function computeStudentReport(bundle: ClassBundle, student: Student, strict = false): StudentReport {
   const qualityLabels = qualityLabelsFromSchool(bundle.school);
   const scoreBySubject = new Map(
     bundle.subjectScores.filter((s) => s.student_id === student.id).map((s) => [s.subject_id, s])
@@ -51,10 +52,18 @@ export function computeStudentReport(bundle: ClassBundle, student: Student): Stu
       },
       bundle.criteria
     );
+    if (strict) {
+      res.sem1Total = completeSum([sc?.sem1_mid, sc?.sem1_final]);
+      res.sem2Total = completeSum([sc?.sem2_mid, sc?.sem2_final]);
+      res.sem1Grade = scoreToGrade(res.sem1Total, bundle.criteria);
+      res.sem2Grade = scoreToGrade(res.sem2Total, bundle.criteria);
+      res.yearAvg = completeAverage([res.sem1Total, res.sem2Total]);
+      res.yearGrade = res.yearAvg === null ? null : sc?.override_grade ?? scoreToGrade(res.yearAvg, bundle.criteria);
+    }
     return { ...res, subject };
   });
 
-  const gpa = computeGPA(rows.map((r) => ({ credits: r.subject.credits, yearGrade: r.yearGrade })));
+  const gpa = strict && rows.some(r => r.yearGrade === null) ? null : computeGPA(rows.map((r) => ({ credits: r.subject.credits, yearGrade: r.yearGrade })));
 
   // คุณลักษณะ / อ่านคิดเขียน : เฉลี่ยทุกข้อ ทั้ง 2 ภาคเรียน
   const scoreByItem = new Map(
@@ -70,23 +79,25 @@ export function computeStudentReport(bundle: ClassBundle, student: Student): Stu
       sem2.push(sc?.sem2 ?? null);
     }
     return {
-      sem1: qualityLevel(itemsAverage(sem1), qualityLabels),
-      sem2: qualityLevel(itemsAverage(sem2), qualityLabels),
-      year: qualityLevel(itemsAverage([...sem1, ...sem2]), qualityLabels),
+      sem1: qualityLevel(strict ? completeAverage(sem1) : itemsAverage(sem1), qualityLabels),
+      sem2: qualityLevel(strict ? completeAverage(sem2) : itemsAverage(sem2), qualityLabels),
+      year: qualityLevel(strict ? completeAverage([...sem1, ...sem2]) : itemsAverage([...sem1, ...sem2]), qualityLabels),
     };
   }
 
   // กิจกรรม : ผ่านถ้าไม่มี "ไม่ผ่าน" และมีผลอย่างน้อยหนึ่งรายการ
   const myActivities = bundle.activityResults.filter((r) => r.student_id === student.id);
   function activityLevelFor(values: string[]): string {
+    if (strict && (!values.length || values.some(value => !value))) return "";
     const recorded = values.filter(Boolean);
     if (!recorded.length) return "";
     return recorded.some((value) => value === "ไม่ผ่าน") ? "ไม่ผ่าน" : "ผ่าน";
   }
+  const selectedActivities = strict ? bundle.activities.map(activity => myActivities.find(r => r.activity_id === activity.id)) : myActivities;
   const activityLevels: TermLevels = {
-    sem1: activityLevelFor(myActivities.map((r) => r.sem1_result)),
-    sem2: activityLevelFor(myActivities.map((r) => r.sem2_result)),
-    year: activityLevelFor(myActivities.flatMap((r) => [r.sem1_result, r.sem2_result])),
+    sem1: activityLevelFor(selectedActivities.map((r) => r?.sem1_result ?? "")),
+    sem2: activityLevelFor(selectedActivities.map((r) => r?.sem2_result ?? "")),
+    year: activityLevelFor(selectedActivities.flatMap((r) => [r?.sem1_result ?? "", r?.sem2_result ?? ""])),
   };
   const assessmentLevels = {
     characteristic: levelsFor("characteristic"),
@@ -129,9 +140,10 @@ export type TransferTerm = "1" | "2" | "year";
 export function computeTransferReport(
   bundle: ClassBundle,
   student: Student,
-  term: TransferTerm = "year"
+  term: TransferTerm = "year",
+  strict = false
 ): TransferReport {
-  const base = computeStudentReport(bundle, student);
+  const base = computeStudentReport(bundle, student, strict);
   const subjectById = new Map(bundle.subjects.map((s) => [s.id, s]));
   const scoreBySubject = new Map(
     base.rows.map((r) => [
@@ -153,13 +165,14 @@ export function computeTransferReport(
       return value === null ? [] : [{ value, weight: Number(subject.credits) > 0 ? Number(subject.credits) : 1 }];
     });
     const totalWeight = weighted.reduce((sum, item) => sum + item.weight, 0);
-    const score = totalWeight
+    const incomplete = strict && (!sourceIds.length || sourceIds.length !== sourceSubjects.length || weighted.length !== sourceSubjects.length);
+    const score = totalWeight && !incomplete
       ? weighted.reduce((sum, item) => sum + item.value * item.weight, 0) / totalWeight
       : null;
     return { transferSubject: ts, sourceSubjects, score, grade: scoreToGrade(score, bundle.criteria) };
   });
 
-  const gpa = computeGPA(rows.map((r) => ({ credits: r.transferSubject.credits, yearGrade: r.grade })));
+  const gpa = strict && rows.some(r => r.grade === null) ? null : computeGPA(rows.map((r) => ({ credits: r.transferSubject.credits, yearGrade: r.grade })));
 
   return {
     student,

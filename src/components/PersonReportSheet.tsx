@@ -2,6 +2,7 @@ import type { School, ClassRoom, SubjectCompetencyLevel } from "@/lib/types";
 import type { StudentReport } from "@/lib/report-compute";
 import { fullName } from "@/lib/types";
 import ReportHeader from "@/components/ReportHeader";
+import { completeAverage } from "@/lib/draft-report";
 
 function abilityForGrade(grade: number | null): string {
   if (grade === null) return "-";
@@ -31,9 +32,7 @@ function selectedGrade(
 }
 
 function averageGrade(grades: (number | null)[]): number | null {
-  const values = grades.filter((grade): grade is number => grade !== null);
-  if (!values.length) return null;
-  return values.reduce((sum, grade) => sum + grade, 0) / values.length;
+  return completeAverage(grades);
 }
 
 export default function PersonReportSheet({
@@ -51,7 +50,8 @@ export default function PersonReportSheet({
 }) {
   const s = report.student;
   const isYear = term === "year";
-  const title = "แบบรายงานผลการพัฒนาคุณภาพผู้เรียน" + (isYear ? "" : ` (ภาคเรียนที่ ${term})`);
+  const draft = !report.rows.length || report.rows.some(row => (isYear ? row.yearAvg : term === "1" ? row.sem1Total : row.sem2Total) === null);
+  const title = "แบบรายงานผลการพัฒนาคุณภาพผู้เรียน" + (isYear ? "" : ` (ภาคเรียนที่ ${term})`) + (draft ? " · ฉบับร่าง — คะแนนยังไม่ครบ" : "");
   const rubricByOrder = new Map(competencyLevels.map((item) => [item.order_no, item]));
   const thai = report.rows.find((row) => row.subject.order_no === 1);
   const english = report.rows.find((row) => row.subject.order_no === 2);
