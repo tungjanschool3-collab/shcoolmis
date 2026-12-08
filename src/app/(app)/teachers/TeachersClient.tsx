@@ -104,13 +104,14 @@ export default function TeachersClient({ teachers }: { teachers: Profile[] }) {
           <h2 className="font-semibold text-indigo-950">เปลี่ยนบัญชีครู: {editing.full_name}</h2>
           <p className="text-sm text-slate-600">บัญชีปัจจุบัน: {editing.username} · ใช้บัญชีเดิม ข้อมูลและสิทธิ์ห้องเรียนคงเดิม</p>
           <div className="grid sm:grid-cols-2 gap-4">
-            <label className="block text-sm font-medium text-slate-700">ชื่อผู้ใช้ใหม่ (เลขบัตรประชาชน 13 หลัก)
-              <input key={editing.id} name="new_username" type="text" inputMode="numeric" pattern="[0-9]{13}" minLength={13} maxLength={13} autoComplete="off" required defaultValue={/^\d{13}$/.test(editing.username) ? editing.username : ""} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2" />
+            <label className="block text-sm font-medium text-slate-700">ชื่อผู้ใช้ใหม่ หรืออีเมล
+              <input key={editing.id} name="new_username" type="text" maxLength={254} autoComplete="off" required defaultValue={editing.username} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2" />
             </label>
-            <label className="block text-sm font-medium text-slate-700">รหัสผ่านใหม่ (กรอกเลขเดียวกับชื่อผู้ใช้)
-              <input key={`password-${editing.id}`} name="new_password" type="password" inputMode="numeric" pattern="[0-9]{13}" minLength={13} maxLength={13} autoComplete="new-password" required className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2" />
+            <label className="block text-sm font-medium text-slate-700">รหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)
+              <input key={`password-${editing.id}`} name="new_password" type="password" minLength={6} autoComplete="new-password" required className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2" />
             </label>
           </div>
+          <p className="text-xs text-slate-600">ตั้งชื่อผู้ใช้และรหัสผ่านได้ตามโรงเรียนกำหนด ไม่บังคับใช้เลขบัตรประชาชน และรหัสผ่านไม่จำเป็นต้องเหมือนชื่อผู้ใช้</p>
           <div className="flex flex-wrap gap-3">
             <button disabled={busy} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60">{busy ? "กำลังบันทึก..." : "บันทึกชื่อผู้ใช้และรหัสผ่าน"}</button>
             <button type="button" disabled={busy} onClick={() => setEditing(null)} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm disabled:opacity-60">ยกเลิก</button>

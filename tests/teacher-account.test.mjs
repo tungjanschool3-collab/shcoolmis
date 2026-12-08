@@ -9,7 +9,7 @@ const mocks = asUrl(`
  export const revalidatePath = () => {};
  export const requireAdmin = () => {};
  export const getActiveSchool = () => {};
- export const usernameToEmail = value => value + "@grade.local";
+ export const usernameToEmail = value => value.includes("@") ? value : value + "@grade.local";
 `);
 let source = ts.transpileModule(readFileSync(new URL("../src/app/(app)/teachers/actions.ts", import.meta.url), "utf8"), {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
@@ -39,8 +39,10 @@ function setup(responses, authError = null, actorRole = "admin") {
   return { updates, authUpdates };
 }
 let calls = setup([]);
-assert.equal((await updateTeacherAccount("teacher-id", username, "different")).ok, false);
+assert.equal((await updateTeacherAccount("teacher-id", username, "short")).ok, false);
 assert.equal(calls.authUpdates.length, 0);
+assert.equal((await updateTeacherAccount("teacher-id", "invalid name", "different-password")).ok, false);
+assert.equal((await updateTeacherAccount("teacher-id", "invalid@email", "different-password")).ok, false);
 setup([], null, "teacher");
 assert.equal((await updateTeacherAccount("teacher-id", username, username)).ok, false, "Teachers cannot modify accounts");
 const target = { data: { id: "teacher-id", username: "old", role: "teacher" } };
@@ -53,6 +55,13 @@ calls = setup([target, { data: null }, { data: { id: "teacher-id" } }]);
 assert.equal((await updateTeacherAccount("teacher-id", username, username)).ok, true);
 assert.deepEqual(calls.updates, [{ username }], "Only username changes; no foreign keys or teaching data change");
 assert.deepEqual(calls.authUpdates, [{ id: "teacher-id", fields: { email: username + "@grade.local", password: username, email_confirm: true } }]);
+calls = setup([target, { data: null }, { data: { id: "teacher-id" } }]);
+assert.equal((await updateTeacherAccount("teacher-id", "teacher.school", "independent-password")).ok, true);
+assert.deepEqual(calls.updates, [{ username: "teacher.school" }]);
+assert.equal(calls.authUpdates[0].fields.password, "independent-password");
+calls = setup([target, { data: null }, { data: { id: "teacher-id" } }]);
+assert.equal((await updateTeacherAccount("teacher-id", "teacher@example.test", "independent-password")).ok, true);
+assert.equal(calls.authUpdates[0].fields.email, "teacher@example.test");
 calls = setup([target, { data: null }, { data: { id: "teacher-id" } }, { error: null }], { message: "Auth rejected update" });
 assert.equal((await updateTeacherAccount("teacher-id", username, username)).ok, false);
 assert.deepEqual(calls.updates, [{ username }, { username: "old" }], "Auth failure restores previous username");

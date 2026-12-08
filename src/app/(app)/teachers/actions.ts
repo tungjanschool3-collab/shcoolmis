@@ -119,14 +119,18 @@ export async function updateTeacherAccount(userId: string, account: string, pass
   try {
     await assertCanManageUser(userId);
     const username = account.trim().toLowerCase();
-    if (!/^[0-9]{13}$/.test(username)) return { ok: false, error: "กรุณากรอกเลขบัตรประชาชน 13 หลัก" };
-    if (password !== username) return { ok: false, error: "รหัสผ่านต้องตรงกับเลขบัตรประชาชนที่กรอก" };
+    if (!username || username.length > 254 || (username.includes("@")
+      ? !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(username)
+      : !/^[a-z0-9._-]+$/.test(username))) {
+      return { ok: false, error: "กรอกอีเมล หรือชื่อผู้ใช้ที่ใช้อักษร a-z ตัวเลข จุด ขีดกลาง หรือขีดล่าง" };
+    }
+    if (password.length < 6) return { ok: false, error: "รหัสผ่านอย่างน้อย 6 ตัวอักษร และไม่จำเป็นต้องเหมือนชื่อผู้ใช้" };
     const admin = createAdminClient();
     const { data: target, error: targetError } = await admin.from("profiles").select("id, username, role").eq("id", userId).single();
     if (targetError || !target || target.role !== "teacher") return { ok: false, error: "ใช้การเปลี่ยนบัญชีนี้ได้เฉพาะบัญชีครู" };
     const { data: duplicate, error: duplicateError } = await admin.from("profiles").select("id").eq("username", username).neq("id", userId).maybeSingle();
     if (duplicateError) return { ok: false, error: "ตรวจชื่อผู้ใช้ซ้ำไม่สำเร็จ กรุณาลองใหม่" };
-    if (duplicate) return { ok: false, error: "เลขนี้มีบัญชีอยู่แล้ว กรุณาใช้บัญชีนั้น โดยเก็บบัญชีเดิมไว้ได้" };
+    if (duplicate) return { ok: false, error: "ชื่อผู้ใช้นี้มีบัญชีอยู่แล้ว กรุณาใช้ชื่ออื่น โดยเก็บบัญชีเดิมไว้ได้" };
     const { data: authData, error: authReadError } = await admin.auth.admin.getUserById(userId);
     if (authReadError || !authData.user) return { ok: false, error: "ไม่พบบัญชีเข้าสู่ระบบของครู" };
     const previousEmail = authData.user.email;
