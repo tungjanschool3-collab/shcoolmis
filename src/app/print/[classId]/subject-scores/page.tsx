@@ -48,7 +48,7 @@ export default async function SubjectScoresPage({
       <PrintToolbar title={`ตารางคะแนนรายวิชา หลักสูตร ${curriculum}${!ready ? " · ฉบับร่าง" : ""}`} />
       {notice}
       <div className="py-4 print:py-0">
-        {subjects.flatMap((subject) => Array.from({ length: Math.max(1, Math.ceil(students.length / 30)) }, (_, pageIndex) => (
+        {subjects.flatMap((subject) => Array.from({ length: Math.max(1, Math.ceil(students.length / 25)) }, (_, pageIndex) => (
           <div key={`${subject.id}-${pageIndex}`} className="print-page score-sheet">
             <header className="plain-form-header">
               {!ready && <div className="text-center text-sm font-bold">ฉบับร่าง — คะแนนยังไม่ครบ · ช่องว่างไม่คิดเป็นศูนย์</div>}
@@ -71,7 +71,7 @@ export default async function SubjectScoresPage({
                 <tr>{[1,2].flatMap(term => [subject.midterm_max,subject.final_max,subject.midterm_max+subject.final_max,""].map((value,i) => <th key={`${term}-${i}`}>{value}</th>))}<th>ผ่าน</th><th>ไม่ผ่าน</th></tr>
               </thead>
               <tbody>
-                {students.slice(pageIndex * 30, (pageIndex + 1) * 30).map((st) => {
+                {students.slice(pageIndex * 25, (pageIndex + 1) * 25).map((st) => {
                   const sc = scoreOf(st.id, subject.id);
                   const sem1Total = completeSum([sc?.sem1_mid, sc?.sem1_final]);
                   const sem2Total = completeSum([sc?.sem2_mid, sc?.sem2_final]);
@@ -96,9 +96,9 @@ export default async function SubjectScoresPage({
                     </tr>
                   );
                 })}
-                {Array.from({ length: Math.max(0, 30 - students.slice(pageIndex * 30, (pageIndex + 1) * 30).length) }).map((_, i) => (
+                {Array.from({ length: Math.max(0, 25 - students.slice(pageIndex * 25, (pageIndex + 1) * 25).length) }).map((_, i) => (
                   <tr key={`b${i}`}>
-                    <td className="text-center">{pageIndex * 30 + students.slice(pageIndex * 30, (pageIndex + 1) * 30).length + i + 1}</td>
+                    <td className="text-center">{pageIndex * 25 + students.slice(pageIndex * 25, (pageIndex + 1) * 25).length + i + 1}</td>
                     <td></td><td></td><td></td><td></td><td></td>
                     <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
                   </tr>
