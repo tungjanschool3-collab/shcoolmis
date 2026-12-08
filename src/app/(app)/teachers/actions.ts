@@ -114,6 +114,44 @@ export async function resetPassword(userId: string, newPassword: string): Promis
   }
 }
 
+// แก้บัญชีเดิมโดยคง UUID ที่เชื่อมกับห้องเรียนและข้อมูลครูไว้
+export async function updateTeacherAccount(userId: string, account: string, password: string): Promise<ActionResult> {
+  try {
+    await assertCanManageUser(userId);
+    const username = account.trim().toLowerCase();
+    if (!/^[0-9]{13}$/.test(username)) return { ok: false, error: "กรุณากรอกเลขบัตรประชาชน 13 หลัก" };
+    if (password !== username) return { ok: false, error: "รหัสผ่านต้องตรงกับเลขบัตรประชาชนที่กรอก" };
+    const admin = createAdminClient();
+    const { data: target, error: targetError } = await admin.from("profiles").select("id, username, role").eq("id", userId).single();
+    if (targetError || !target || target.role !== "teacher") return { ok: false, error: "ใช้การเปลี่ยนบัญชีนี้ได้เฉพาะบัญชีครู" };
+    const { data: duplicate, error: duplicateError } = await admin.from("profiles").select("id").eq("username", username).neq("id", userId).maybeSingle();
+    if (duplicateError) return { ok: false, error: "ตรวจชื่อผู้ใช้ซ้ำไม่สำเร็จ กรุณาลองใหม่" };
+    if (duplicate) return { ok: false, error: "เลขนี้มีบัญชีอยู่แล้ว กรุณาใช้บัญชีนั้น โดยเก็บบัญชีเดิมไว้ได้" };
+    const { data: authData, error: authReadError } = await admin.auth.admin.getUserById(userId);
+    if (authReadError || !authData.user) return { ok: false, error: "ไม่พบบัญชีเข้าสู่ระบบของครู" };
+    const previousEmail = authData.user.email;
+    if (!previousEmail) return { ok: false, error: "บัญชีนี้ไม่มีอีเมลสำหรับเข้าสู่ระบบ กรุณาติดต่อผู้ดูแล" };
+
+    // จองชื่อก่อน แล้วเปลี่ยน Auth หาก Auth ไม่สำเร็จคืนชื่อเดิม
+    const { error: profileError } = await admin.from("profiles").update({ username }).eq("id", userId).eq("username", target.username).select("id").single();
+    if (profileError) return { ok: false, error: "บันทึกชื่อผู้ใช้ไม่สำเร็จ กรุณารีเฟรชแล้วลองใหม่" };
+    const { error: authError } = await admin.auth.admin.updateUserById(userId, {
+      email: usernameToEmail(username), password, email_confirm: true,
+    });
+    if (authError) {
+      const { error: rollbackError } = await admin.from("profiles").update({ username: target.username }).eq("id", userId).eq("username", username);
+      revalidatePath("/teachers");
+      return { ok: false, error: rollbackError
+        ? "เปลี่ยนบัญชีไม่สำเร็จและคืนชื่อเดิมไม่สำเร็จ กรุณาติดต่อผู้ดูแล บัญชีเข้าสู่ระบบเดิมยังคงอยู่"
+        : "เปลี่ยนบัญชีไม่สำเร็จ คืนชื่อผู้ใช้เดิมแล้ว: " + authError.message };
+    }
+    revalidatePath("/teachers");
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+}
+
 export async function setActive(userId: string, isActive: boolean): Promise<ActionResult> {
   try {
     await assertCanManageUser(userId);

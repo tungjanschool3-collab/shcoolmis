@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Profile } from "@/lib/types";
-import { createTeacher, resetPassword, setActive, deleteTeacher } from "./actions";
+import { createTeacher, resetPassword, setActive, deleteTeacher, updateTeacherAccount } from "./actions";
 import { usePasswordDelete } from "@/components/PasswordDeleteGuard";
 
 export default function TeachersClient({ teachers }: { teachers: Profile[] }) {
@@ -13,6 +13,7 @@ export default function TeachersClient({ teachers }: { teachers: Profile[] }) {
   const [, startTransition] = useTransition();
   const [busy, setBusy] = useState(false);
   const [account, setAccount] = useState("");
+  const [editing, setEditing] = useState<Profile | null>(null);
   const { requestDelete, deletePasswordDialog } = usePasswordDelete();
 
   function refresh() {
@@ -42,6 +43,19 @@ export default function TeachersClient({ teachers }: { teachers: Profile[] }) {
     if (!pw) return;
     const res = await resetPassword(t.id, pw);
     setMsg(res.ok ? { type: "ok", text: "เปลี่ยนรหัสผ่านสำเร็จ" } : { type: "err", text: res.error! });
+  }
+
+  async function handleAccountUpdate(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!editing || busy) return;
+    const fd = new FormData(e.currentTarget);
+    setBusy(true);
+    setMsg(null);
+    try {
+      const res = await updateTeacherAccount(editing.id, String(fd.get("new_username") || ""), String(fd.get("new_password") || ""));
+      setMsg(res.ok ? { type: "ok", text: "เปลี่ยนชื่อผู้ใช้และรหัสผ่านสำเร็จ ข้อมูลและสิทธิ์ห้องเรียนเดิมยังอยู่ครบ" } : { type: "err", text: res.error || "เปลี่ยนบัญชีไม่สำเร็จ" });
+      if (res.ok) { setEditing(null); refresh(); }
+    } finally { setBusy(false); }
   }
 
   async function handleToggle(t: Profile) {
@@ -83,6 +97,25 @@ export default function TeachersClient({ teachers }: { teachers: Profile[] }) {
         >
           {msg.text}
         </div>
+      )}
+
+      {editing && (
+        <form onSubmit={handleAccountUpdate} className="rounded-xl border border-indigo-200 bg-indigo-50 p-5 space-y-4">
+          <h2 className="font-semibold text-indigo-950">เปลี่ยนบัญชีครู: {editing.full_name}</h2>
+          <p className="text-sm text-slate-600">บัญชีปัจจุบัน: {editing.username} · ใช้บัญชีเดิม ข้อมูลและสิทธิ์ห้องเรียนคงเดิม</p>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <label className="block text-sm font-medium text-slate-700">ชื่อผู้ใช้ใหม่ (เลขบัตรประชาชน 13 หลัก)
+              <input key={editing.id} name="new_username" type="text" inputMode="numeric" pattern="[0-9]{13}" minLength={13} maxLength={13} autoComplete="off" required defaultValue={/^\d{13}$/.test(editing.username) ? editing.username : ""} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2" />
+            </label>
+            <label className="block text-sm font-medium text-slate-700">รหัสผ่านใหม่ (กรอกเลขเดียวกับชื่อผู้ใช้)
+              <input key={`password-${editing.id}`} name="new_password" type="password" inputMode="numeric" pattern="[0-9]{13}" minLength={13} maxLength={13} autoComplete="new-password" required className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2" />
+            </label>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <button disabled={busy} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60">{busy ? "กำลังบันทึก..." : "บันทึกชื่อผู้ใช้และรหัสผ่าน"}</button>
+            <button type="button" disabled={busy} onClick={() => setEditing(null)} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm disabled:opacity-60">ยกเลิก</button>
+          </div>
+        </form>
       )}
 
       {showForm && (
@@ -187,6 +220,7 @@ export default function TeachersClient({ teachers }: { teachers: Profile[] }) {
                   </span>
                 </td>
                 <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                  {t.role === "teacher" && <button disabled={busy} onClick={() => { setEditing(t); setMsg(null); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="text-indigo-700 font-medium hover:underline disabled:opacity-60">เปลี่ยนบัญชี</button>}
                   <button onClick={() => handleReset(t)} className="text-indigo-600 hover:underline">
                     รีเซ็ตรหัส
                   </button>
