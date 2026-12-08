@@ -9,6 +9,7 @@ import { computeSubjectResult, gradeText } from "@/lib/grading";
 import { decodeCsv, downloadCsvTemplate } from "@/lib/curriculum-csv";
 import { parseCsv } from "@/lib/student-csv";
 import { useUnsavedChangesWarning } from "@/lib/use-unsaved-changes-warning";
+import { curriculumTables } from "@/lib/curriculum";
 
 type ScoreMap = Record<string, Partial<SubjectScore> & { _dirty?: boolean }>;
 type ImportMode = "fill_empty" | "overwrite" | "skip_existing";
@@ -18,12 +19,14 @@ export default function GradesClient({
   students,
   scores,
   criteria,
+  curriculum = "2568",
 }: {
   classId: string;
   subjects: Subject[];
   students: Student[];
   scores: SubjectScore[];
   criteria: GradeCriterion[];
+  curriculum?: "2568" | "2560";
 }) {
   const supabase = createClient();
   const [subjectId, setSubjectId] = useState(subjects[0]?.id ?? "");
@@ -203,7 +206,7 @@ export default function GradesClient({
     );
     if (payload.length === 0) { setSaving(false); return; }
     const { error } = await supabase
-      .from("subject_scores")
+      .from(curriculumTables(curriculum).scores)
       .upsert(payload, { onConflict: "student_id,subject_id" });
     setSaving(false);
     if (error) { setMsg("บันทึกไม่สำเร็จ: " + error.message); return; }

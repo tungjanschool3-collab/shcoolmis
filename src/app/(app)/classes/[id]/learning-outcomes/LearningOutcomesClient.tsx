@@ -13,6 +13,7 @@ import type {
   Subject,
 } from "@/lib/types";
 import { useUnsavedChangesWarning } from "@/lib/use-unsaved-changes-warning";
+import { curriculumTables } from "@/lib/curriculum";
 
 type IndicatorRow = Partial<LearningOutcomeIndicator> & {
   _key: string;
@@ -59,6 +60,7 @@ export default function LearningOutcomesClient({
   initialIndicators,
   initialScores,
   initialQualityLevels,
+  curriculum = "2568",
 }: {
   classId: string;
   schoolId: number;
@@ -68,8 +70,10 @@ export default function LearningOutcomesClient({
   initialIndicators: LearningOutcomeIndicator[];
   initialScores: LearningOutcomeScore[];
   initialQualityLevels: LearningOutcomeQualityLevel[];
+  curriculum?: "2568" | "2560";
 }) {
   const supabase = createClient();
+  const tables = curriculumTables(curriculum);
   const [subjectId, setSubjectId] = useState(subjects[0]?.id ?? "");
   const [term, setTerm] = useState<1 | 2>(1);
   const [configs, setConfigs] = useState(initialConfigs);
@@ -151,7 +155,7 @@ export default function LearningOutcomesClient({
       setIndicators((current) => current.filter((item) => item._key !== row._key));
       return;
     }
-    const { error } = await supabase.from("learning_outcome_indicators").delete().eq("id", row.id!);
+    const { error } = await supabase.from(tables.indicators).delete().eq("id", row.id!);
     if (error) setMessage(`ลบไม่ได้: ${error.message}`);
     else setIndicators((current) => current.filter((item) => item._key !== row._key));
   }
@@ -159,7 +163,7 @@ export default function LearningOutcomesClient({
   async function ensureConfig(): Promise<LearningOutcomeConfig | null> {
     if (config) return config;
     if (!subjectId) return null;
-    const { data, error } = await supabase.from("learning_outcome_configs").insert({
+    const { data, error } = await supabase.from(tables.configs).insert({
       subject_id: subjectId,
       term,
       target_max: targetMax,
@@ -182,7 +186,7 @@ export default function LearningOutcomesClient({
     if (!currentConfig) { setSavingConfig(false); return; }
 
     const { error: configError } = await supabase
-      .from("learning_outcome_configs")
+      .from(tables.configs)
       .update({ target_max: targetMax, calculation_method: "proportional" })
       .eq("id", currentConfig.id);
     if (configError) {
@@ -210,11 +214,11 @@ export default function LearningOutcomesClient({
         weight_percent: null,
       };
       if (row._new) {
-        const { data, error } = await supabase.from("learning_outcome_indicators").insert(payload).select("*").single();
+        const { data, error } = await supabase.from(tables.indicators).insert(payload).select("*").single();
         if (error) { setMessage(`บันทึกตัวชี้วัดไม่สำเร็จ: ${error.message}`); setSavingConfig(false); return; }
         Object.assign(row, data, { _key: data.id, _new: false, _dirty: false });
       } else {
-        const { error } = await supabase.from("learning_outcome_indicators").update(payload).eq("id", row.id!);
+        const { error } = await supabase.from(tables.indicators).update(payload).eq("id", row.id!);
         if (error) { setMessage(`บันทึกตัวชี้วัดไม่สำเร็จ: ${error.message}`); setSavingConfig(false); return; }
         row._dirty = false;
       }
@@ -295,7 +299,7 @@ export default function LearningOutcomesClient({
     for (const [key, item] of dirty) {
       const [studentId, indicatorId] = key.split(":");
       if (item.value === null) {
-        const { error } = await supabase.from("learning_outcome_scores").delete().eq("student_id", studentId).eq("indicator_id", indicatorId);
+        const { error } = await supabase.from(tables.outcomeScores).delete().eq("student_id", studentId).eq("indicator_id", indicatorId);
         if (error) { setMessage(`ล้างคะแนนไม่สำเร็จ: ${error.message}`); setSavingScores(false); return; }
       } else {
         const indicator = activeIndicators.find((row) => row.id === indicatorId);
@@ -304,7 +308,7 @@ export default function LearningOutcomesClient({
           setSavingScores(false);
           return;
         }
-        const { error } = await supabase.from("learning_outcome_scores").upsert({
+        const { error } = await supabase.from(tables.outcomeScores).upsert({
           student_id: studentId,
           indicator_id: indicatorId,
           score: item.value,
@@ -345,7 +349,7 @@ export default function LearningOutcomesClient({
   return (
     <div className="space-y-5" onKeyDownCapture={undoBulkPaste}>
       <div>
-        <h2 className="text-xl font-bold text-slate-800">ผลลัพธ์การเรียนรู้</h2>
+        <h2 className="text-xl font-bold text-slate-800">{curriculum === "2560" ? "จุดประสงค์/ผลลัพธ์การเรียนรู้ หลักสูตร 2560" : "ผลลัพธ์การเรียนรู้ หลักสูตร 2568"}</h2>
         <p className="text-sm text-slate-500">ตั้งค่าตัวชี้วัดและบันทึกคะแนน แยกตามรายวิชาและภาคเรียน</p>
       </div>
 

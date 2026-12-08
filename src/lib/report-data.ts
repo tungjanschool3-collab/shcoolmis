@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { transferAsSubject } from "@/lib/curriculum";
 import type {
   School,
   ClassRoom,
@@ -80,4 +81,13 @@ export async function loadClassBundle(classId: string): Promise<ClassBundle> {
     transferSources: (transferSources as TransferSource[]) ?? [],
     subjectCompetencyLevels: (subjectCompetencyLevels as SubjectCompetencyLevel[]) ?? [],
   };
+}
+
+export async function loadCurriculumBundle(classId: string, curriculum?: string): Promise<ClassBundle> {
+  const bundle = await loadClassBundle(classId);
+  if (curriculum !== "2560") return bundle;
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("transfer_subject_scores").select("*, students!inner(class_id)").eq("students.class_id", classId);
+  if (error) throw new Error("ยังไม่สามารถโหลดคะแนนหลักสูตร 2560 ได้ กรุณาตรวจการติดตั้งฐานข้อมูล");
+  return { ...bundle, subjects: bundle.transferSubjects.filter(s => s.enabled).map(transferAsSubject), subjectScores: (data as SubjectScore[]) ?? [] };
 }

@@ -72,7 +72,7 @@ export default async function ReportsHub({
         <div className="mt-4 flex gap-2">{["2568", "2560"].map(year => <Link key={year} href={`/classes/${id}/reports?curriculum=${year}`} aria-current={curriculum === year ? "page" : undefined} className={`rounded-lg px-4 py-2 text-sm ${curriculum === year ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-700"}`}>หลักสูตร {year}</Link>)}</div>
       </div>
       {groups.filter(g => curriculum === "2560"
-        ? !g.links.some(l => /report-person|learning-outcomes|subject-scores/.test(l.href))
+        ? !g.links.some(l => /report-person/.test(l.href))
         : !g.links.some(l => /report-transfer|transfer-summary/.test(l.href))).map((g) => (
         <div key={g.title} className="bg-white rounded-xl shadow-sm border border-slate-100 p-5">
           <div className="text-3xl">{g.icon}</div>
@@ -82,7 +82,7 @@ export default async function ReportsHub({
             {g.links.map((l) => (
               <Link
                 key={l.href}
-                href={l.href}
+                href={`${l.href}${l.href.includes("?") ? "&" : "?"}curriculum=${curriculum}`}
                 target="_blank"
                 className="inline-block rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-3 py-1.5 text-sm"
               >

@@ -9,7 +9,6 @@ import { usePasswordDelete } from "@/components/PasswordDeleteGuard";
 type Row = Partial<Student> & { _key: string; _dirty?: boolean; _new?: boolean };
 
 const PREFIXES = ["เด็กชาย", "เด็กหญิง", "นาย", "นางสาว"];
-const ABILITY_LEVELS = ["เริ่มต้น", "พัฒนา", "ชำนาญ", "เชี่ยวชาญ"];
 const ACTIVITY_LEVELS = ["ไม่ผ่าน", "ผ่าน"];
 const QUALITY_LEVELS = ["กำหนด", "ผ่าน", "ดี", "ดีเยี่ยม"];
 
@@ -220,8 +219,6 @@ export default function StudentsClient({ classId, initial }: { classId: string; 
               <th className="px-2 py-2 w-24">วันเกิด</th>
               <th className="px-2 py-2 w-20">อายุ (ปี)</th>
               <th className="px-2 py-2 w-28">สถานะ</th>
-              <th className="px-2 py-2 w-36">คาดหวัง<br />พื้นฐาน</th>
-              <th className="px-2 py-2 w-36">คาดหวัง<br />ประยุกต์ใช้</th>
               <th className="px-2 py-2 w-32">คาดหวัง<br />กิจกรรม</th>
               <th className="px-2 py-2 w-36">คาดหวัง<br />คุณลักษณะ</th>
               <th className="px-2 py-2 w-36">คาดหวัง<br />สมรรถนะ</th>
@@ -262,8 +259,6 @@ export default function StudentsClient({ classId, initial }: { classId: string; 
                     <option>พักการเรียน</option>
                   </select>
                 </td>
-                <td className="px-1 py-1"><LevelSelect value={r.expected_basic_level} options={ABILITY_LEVELS} onChange={(v) => update(r._key, "expected_basic_level", v)} /></td>
-                <td className="px-1 py-1"><LevelSelect value={r.expected_applied_level} options={ABILITY_LEVELS} onChange={(v) => update(r._key, "expected_applied_level", v)} /></td>
                 <td className="px-1 py-1"><LevelSelect value={r.expected_activity_level} options={ACTIVITY_LEVELS} onChange={(v) => update(r._key, "expected_activity_level", v)} /></td>
                 <td className="px-1 py-1"><LevelSelect value={r.expected_characteristic_level} options={QUALITY_LEVELS} onChange={(v) => update(r._key, "expected_characteristic_level", v)} /></td>
                 <td className="px-1 py-1"><LevelSelect value={r.expected_competency_level} options={QUALITY_LEVELS} onChange={(v) => update(r._key, "expected_competency_level", v)} /></td>

@@ -1,4 +1,4 @@
-import { loadClassBundle } from "@/lib/report-data";
+import { loadCurriculumBundle } from "@/lib/report-data";
 import { computeSubjectResult, gradeText } from "@/lib/grading";
 import { fullName } from "@/lib/types";
 import PrintToolbar from "@/components/PrintToolbar";
@@ -12,11 +12,14 @@ function n2(v: number | null): string {
 
 export default async function SubjectScoresPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ classId: string }>;
+  searchParams: Promise<{ curriculum?: string }>;
 }) {
   const { classId } = await params;
-  const bundle = await loadClassBundle(classId);
+  const curriculum = (await searchParams).curriculum === "2560" ? "2560" : "2568";
+  const bundle = await loadCurriculumBundle(classId, curriculum);
   const { school, cls, students, subjects, subjectScores, criteria } = bundle;
 
   const scoreOf = (studentId: string, subjectId: string) =>
@@ -36,18 +39,18 @@ export default async function SubjectScoresPage({
       {!subjects.length && <li>ยังไม่มีรายวิชา</li>}
       {!!missingFields && <li>คะแนนยังไม่ครบ {missingFields} ช่อง</li>}
     </ul>
-    <Link href={`/classes/${classId}/grades`} className="mt-5 inline-block rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white">กลับไปกรอกคะแนน</Link>
+    <Link href={`/classes/${classId}/grades?curriculum=${curriculum}`} className="mt-5 inline-block rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white">กลับไปกรอกคะแนน</Link>
   </div>;
 
   return (
     <>
-      <PrintToolbar title="ตารางคะแนนรายวิชา" />
+      <PrintToolbar title={`ตารางคะแนนรายวิชา หลักสูตร ${curriculum}`} />
       <div className="py-4 print:py-0">
         {subjects.flatMap((subject) => Array.from({ length: Math.max(1, Math.ceil(students.length / 30)) }, (_, pageIndex) => (
           <div key={`${subject.id}-${pageIndex}`} className="print-page score-sheet">
             <header className="plain-form-header">
               <div className="plain-form-title">รายวิชา{subject.category === "เพิ่มเติม" ? "เพิ่มเติม" : "พื้นฐาน"} : {subject.name} คะแนนเฉลี่ย</div>
-              <div className="plain-form-context">{cls?.grade_level} {cls?.room ? `ห้อง ${cls.room}` : ""} ปีการศึกษา {cls?.academic_year || school?.academic_year}</div>
+              <div className="plain-form-context">หลักสูตร {curriculum} · {cls?.grade_level} {cls?.room ? `ห้อง ${cls.room}` : ""} ปีการศึกษา {cls?.academic_year || school?.academic_year}</div>
             </header>
             <table className="report-table score-table">
               <colgroup>

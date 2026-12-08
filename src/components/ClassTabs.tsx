@@ -15,13 +15,20 @@ export default function ClassTabs({ classId }: { classId: string }) {
     ["competency-levels", "เกณฑ์ความสามารถ"], ["learning-outcomes", "ผลลัพธ์การเรียนรู้"],
     ["grades", "กรอกคะแนน"], ["competencies", "การประเมินผู้เรียน"],
     ["readwrite", "เกณฑ์ความสามารถพื้นฐานและการประยุกต์ใช้"], ["transfer", "เทียบโอน"],
-  ] : [["students", "นักเรียน"], ["transfer", "วิชา"], ["attendance", "ปฏิทินเวลาเรียน"], ["competencies", "การประเมินผู้เรียน"]];
-  const style = (active: boolean) => `rounded-xl px-4 py-3 text-sm font-medium transition ${active ? "bg-indigo-600 text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-indigo-50"}`;
+  ] : [["students", "นักเรียน"], ["transfer", "วิชา"], ["attendance", "ปฏิทินเวลาเรียน"], ["learning-outcomes", "จุดประสงค์/ผลลัพธ์การเรียนรู้"], ["grades", "กรอกคะแนน"], ["competencies", "การประเมินผู้เรียน"]];
+  const style = (active: boolean, tone = year === "2560" ? "teal" : "blue") => {
+    const colors: Record<string, [string, string]> = {
+      blue: ["border-blue-700 bg-blue-600 text-white shadow-blue-200", "border-blue-200 bg-blue-50 text-blue-900 hover:bg-blue-100"],
+      teal: ["border-teal-700 bg-teal-600 text-white shadow-teal-200", "border-teal-200 bg-teal-50 text-teal-900 hover:bg-teal-100"],
+      violet: ["border-violet-700 bg-violet-600 text-white shadow-violet-200", "border-violet-200 bg-violet-50 text-violet-900 hover:bg-violet-100"],
+    };
+    return `rounded-xl border-2 px-4 py-3 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${colors[tone][active ? 0 : 1]} ${active ? "shadow-md" : ""}`;
+  };
   return <nav aria-label="เมนูห้องเรียน" className="no-print space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
     <div className="flex flex-wrap gap-2 border-b border-slate-100 pb-4">
-      <Link href={href("", "2568")} className={style(!reports && year === "2568")}>หลักสูตร 2568</Link>
-      <Link href={href("", "2560")} className={style(!reports && year === "2560")}>หลักสูตร 2560</Link>
-      <Link href={href("reports")} className={style(reports)}>พิมพ์รายงาน / PDF</Link>
+      <Link href={href("", "2568")} className={style(!reports && year === "2568", "blue")}>📘 หลักสูตร 2568</Link>
+      <Link href={href("", "2560")} className={style(!reports && year === "2560", "teal")}>📗 หลักสูตร 2560</Link>
+      <Link href={href("reports")} className={style(reports, "violet")}>🖨️ พิมพ์รายงาน / PDF</Link>
     </div>
     {!reports && <>
       <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
