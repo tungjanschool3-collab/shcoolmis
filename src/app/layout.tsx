@@ -27,6 +27,9 @@ export default function RootLayout({
           <RouteLoadingOverlay />
         </Suspense>
         {children}
+        <footer className="developer-credit px-4 py-5 text-center text-xs text-slate-500">
+          ผู้พัฒนาระบบ ครูโสภิตรา จิตชู (<a href="mailto:tiamobew@gmail.com">tiamobew@gmail.com</a>)
+        </footer>
       </body>
     </html>
   );

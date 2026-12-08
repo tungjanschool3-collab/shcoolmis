@@ -51,6 +51,19 @@ main h3 {
 }
 
 /* ---- สไตล์สำหรับพิมพ์รายงาน (A4) ---- */
+.developer-credit { clear: both; }
+@media print {
+  .developer-credit {
+    position: fixed;
+    bottom: 1mm;
+    left: 0;
+    right: 0;
+    padding: 0 !important;
+    font-size: 7pt;
+    line-height: 3mm;
+    color: #64748b;
+  }
+}
 @media print {
   @page {
     size: A4;
@@ -1535,4 +1548,18 @@ main h3 {
   word-break: normal !important;
   line-break: auto;
   hyphens: none;
+}
+/* Personal score summary: readable subject names and a larger GPA result row. */
+.print-page.score-summary-sheet .transfer-report-table tbody td.score-summary-subject-name {
+  font-size: 14px !important;
+  line-height: 17.5px !important;
+}
+
+.print-page.score-summary-sheet .transfer-report-table tfoot td {
+  height: 9mm;
+  padding-top: 1mm !important;
+  padding-bottom: 1mm !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  line-height: 22.5px !important;
 }

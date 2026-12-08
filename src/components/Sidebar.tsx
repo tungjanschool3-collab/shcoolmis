@@ -97,7 +97,8 @@ export default function Sidebar({ profile, activeSchool }: { profile: Profile; a
           </form>
           <div className="mt-4 pt-3 border-t border-slate-800 text-[11px] leading-relaxed text-slate-500">
             <div>ผู้พัฒนาระบบ</div>
-            <div className="text-slate-400">นางโสภิตรา จิตชู</div>
+            <div className="text-slate-400">ครูโสภิตรา จิตชู</div>
+            <a href="mailto:tiamobew@gmail.com">tiamobew@gmail.com</a>
           </div>
         </div>
       </aside>
