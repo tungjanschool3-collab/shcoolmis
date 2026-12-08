@@ -218,3 +218,4 @@ export default function TeachersClient({ teachers }: { teachers: Profile[] }) {
     </div>
   );
 }
+
